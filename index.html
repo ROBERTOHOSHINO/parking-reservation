@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🅿️ 駐車場 WEB予約 ｜ 天然色漢字INDEX™ 認証プロトタイプ</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg-primary: #ffffff;
+  --bg-secondary: #f4f4f2;
+  --bg-tertiary: #eeede9;
+  --text-primary: #1a1a1a;
+  --text-secondary: #666660;
+  --text-tertiary: #999994;
+  --border-light: rgba(0,0,0,0.12);
+  --border-mid: rgba(0,0,0,0.22);
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --blue: #1E88E5;
+  --green: #1D9E75;
+  --red: #E53935;
+  --info-bg: #e8f4fd;
+  --info-text: #1565c0;
+  --err-bg: #fdecea;
+  --err-text: #c62828;
+  --ok-bg: #e8f5e9;
+  --ok-text: #1b5e20;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-primary: #1e1e1c;
+    --bg-secondary: #2a2a28;
+    --bg-tertiary: #141412;
+    --text-primary: #f0efea;
+    --text-secondary: #a0a09a;
+    --text-tertiary: #666660;
+    --border-light: rgba(255,255,255,0.12);
+    --border-mid: rgba(255,255,255,0.22);
+    --info-bg: #0d2a45;
+    --info-text: #7ec8f8;
+    --err-bg: #3a0d0d;
+    --err-text: #f48c8c;
+    --ok-bg: #0a2e12;
+    --ok-text: #6fcf8a;
+  }
+}
+
+body {
+  font-family: 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', sans-serif;
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  min-height: 100vh;
+  padding: 0 0 3rem;
+}
+
+.app-header {
+  background: var(--bg-primary);
+  border-bottom: 0.5px solid var(--border-light);
+  padding: 1rem;
+  text-align: center;
+  position: sticky; top: 0; z-index: 100;
+}
+.app-header h1 { font-size: 17px; font-weight: 500; letter-spacing: 0.04em; }
+.app-header p { font-size: 11px; color: var(--text-tertiary); margin-top: 2px; }
+
+.app { max-width: 480px; margin: 0 auto; padding: 1.25rem 1rem; }
+
+.step-indicator { display: flex; gap: 6px; justify-content: center; margin-bottom: 1.5rem; }
+.step-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border-mid); transition: all 0.25s; }
+.step-dot.active { background: var(--blue); transform: scale(1.4); }
+.step-dot.done { background: var(--green); }
+
+.screen { display: none; }
+.screen.active { display: block; animation: fadeIn 0.2s ease; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+
+.card {
+  background: var(--bg-primary);
+  border: 0.5px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem;
+  margin-bottom: 0.75rem;
+}
+
+.section-title { font-size: 14px; font-weight: 500; margin-bottom: 0.875rem; }
+.label { font-size: 12px; color: var(--text-secondary); margin-bottom: 5px; letter-spacing: 0.02em; }
+
+input[type="number"], select {
+  width: 100%;
+  height: 38px;
+  padding: 0 10px;
+  border: 0.5px solid var(--border-mid);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+input[type="number"]:focus, select:focus { border-color: var(--blue); }
+input[type="number"] { width: 90px; text-align: center; font-weight: 500; }
+
+.kanji-box {
+  width: 78px; height: 78px;
+  border: 2px solid var(--border-mid);
+  border-radius: var(--radius-md);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 44px; font-weight: 700;
+  cursor: pointer; position: relative;
+  transition: border-color 0.2s;
+}
+.kanji-box:focus-within { border-color: var(--blue); }
+.kanji-box input {
+  position: absolute; inset: 0; opacity: 0;
+  cursor: pointer; background: none; border: none; outline: none;
+  font-size: 1px; width: 100%; height: 100%;
+}
+
+.color-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 5px;
+  margin: 0.6rem 0;
+}
+.color-swatch {
+  aspect-ratio: 1;
+  border-radius: 4px;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: transform 0.12s, border-color 0.12s;
+  position: relative;
+}
+.color-swatch:hover { transform: scale(1.18); z-index: 2; }
+.color-swatch.selected { border-color: var(--text-primary); transform: scale(1.12); }
+.color-swatch.selected::after {
+  content: ''; position: absolute; inset: 2px;
+  border-radius: 2px; background: rgba(255,255,255,0.28);
+}
+
+.password-preview {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 14px;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-md);
+  margin: 0.6rem 0;
+}
+.pw-kanji {
+  width: 56px; height: 56px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 34px; font-weight: 700;
+  border-radius: 8px;
+  border: 1.5px solid var(--border-mid);
+  transition: all 0.3s; flex-shrink: 0;
+}
+.pw-info { font-size: 12px; color: var(--text-secondary); line-height: 1.9; }
+.pw-code { font-family: 'Courier New', monospace; font-size: 11px; color: var(--text-tertiary); }
+
+.slot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0.75rem 0; }
+.slot-card {
+  border: 1.5px solid var(--border-mid);
+  border-radius: var(--radius-md);
+  padding: 14px 10px;
+  cursor: pointer; text-align: center;
+  transition: all 0.15s;
+}
+.slot-card:hover:not(.occupied) { border-color: var(--blue); background: var(--info-bg); }
+.slot-card.selected { border-color: var(--blue); border-width: 2px; background: var(--info-bg); }
+.slot-card.occupied { opacity: 0.4; cursor: not-allowed; }
+.slot-label { font-size: 26px; margin-bottom: 4px; }
+.slot-status { font-size: 11px; color: var(--text-secondary); }
+.slot-reserved { font-size: 10px; color: var(--text-tertiary); margin-top: 3px; }
+
+.timeline-wrap { margin: 0.75rem 0; }
+.tl-row-label { font-size: 11px; color: var(--text-secondary); margin-bottom: 3px; }
+.timeline-labels { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-tertiary); padding: 0 2px; margin-bottom: 3px; }
+.timeline { position: relative; height: 26px; background: var(--bg-secondary); border-radius: 4px; overflow: hidden; }
+.tl-block { position: absolute; top: 0; height: 100%; opacity: 0.8; border-radius: 3px; }
+
+.time-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.duration-bar { height: 6px; background: var(--bg-secondary); border-radius: 3px; overflow: hidden; margin-top: 5px; }
+.duration-fill { height: 100%; background: var(--blue); border-radius: 3px; transition: width 0.3s, background 0.3s; }
+
+.confirm-block { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 0.875rem 1rem; }
+.confirm-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; padding: 6px 0; border-bottom: 0.5px solid var(--border-light); }
+.confirm-row:last-child { border: none; }
+.confirm-key { color: var(--text-secondary); }
+.confirm-val { font-weight: 500; }
+
+.alert { padding: 9px 13px; border-radius: var(--radius-md); font-size: 13px; margin: 0.5rem 0; }
+.alert-err { background: var(--err-bg); color: var(--err-text); }
+.alert-ok  { background: var(--ok-bg);  color: var(--ok-text);  }
+.alert-info{ background: var(--info-bg); color: var(--info-text); }
+
+.btn {
+  display: block; width: 100%;
+  padding: 10px 16px;
+  border: 0.5px solid var(--border-mid);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: inherit; font-size: 14px;
+  cursor: pointer; text-align: center;
+  transition: background 0.15s, transform 0.1s;
+}
+.btn:hover { background: var(--bg-secondary); }
+.btn:active { transform: scale(0.98); }
+.btn-primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+.btn-primary:hover { background: #1565c0; }
+.btn-success { background: var(--green); color: #fff; border-color: var(--green); }
+.btn-success:hover { background: #0d7a5a; }
+.btn-ghost { background: none; border-color: transparent; color: var(--text-secondary); }
+
+.nav-row { display: flex; gap: 8px; }
+.nav-row .btn { flex: 1; }
+.nav-row .btn-primary, .nav-row .btn-success { flex: 2; }
+
+.res-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 0.5px solid var(--border-light); border-radius: var(--radius-md); margin-bottom: 6px; font-size: 13px; }
+.res-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.res-info { flex: 1; }
+.res-time { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+
+.tabs { display: flex; border: 0.5px solid var(--border-mid); border-radius: var(--radius-md); overflow: hidden; margin-bottom: 0.75rem; }
+.tab { flex: 1; padding: 8px; font-size: 13px; font-family: inherit; background: none; border: none; color: var(--text-secondary); cursor: pointer; }
+.tab.active { background: var(--bg-secondary); color: var(--text-primary); font-weight: 500; }
+
+.done-card { text-align: center; padding: 2rem 1.25rem; }
+.done-icon { font-size: 48px; margin-bottom: 10px; }
+.done-title { font-size: 17px; font-weight: 500; margin-bottom: 5px; }
+.done-sub { font-size: 13px; color: var(--text-secondary); }
+
+.user-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--text-secondary);
+}
+.badge-kanji {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border-radius: 6px;
+  font-size: 16px; font-weight: 700;
+}
+
+.empty-msg { font-size: 13px; color: var(--text-secondary); text-align: center; padding: 1rem; }
+
+.input-inline { display: flex; align-items: center; gap: 8px; margin-bottom: 0.875rem; }
+.hint { font-size: 11px; color: var(--text-tertiary); margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <h1>🅿️ 駐車場 WEB予約</h1>
+  <p>天然色漢字INDEX™ 認証プロトタイプ ／ ダンクソフト</p>
+</div>
+
+<div class="app">
+  <div class="step-indicator" id="steps">
+    <div class="step-dot active" id="s1"></div>
+    <div class="step-dot" id="s2"></div>
+    <div class="step-dot" id="s3"></div>
+    <div class="step-dot" id="s4"></div>
+  </div>
+
+  <!-- ======================== SCREEN 1: LOGIN ======================== -->
+  <div class="screen active" id="sc-login">
+    <div class="card">
+      <div class="section-title">ログイン</div>
+
+      <div class="label">部屋番号（1〜66）</div>
+      <div class="input-inline">
+        <input type="number" id="room-no" min="1" max="66" placeholder="例: 12">
+        <span style="font-size:13px; color:var(--text-secondary);">号室</span>
+      </div>
+
+      <div class="label">苗字の漢字（1文字）をタップして入力</div>
+      <div style="display:flex; align-items:center; gap:14px; margin-bottom:0.875rem;">
+        <div class="kanji-box" id="kanji-display" onclick="document.getElementById('kanji-input').focus()">
+          <span id="kanji-char" style="pointer-events:none;">？</span>
+          <input type="text" id="kanji-input" maxlength="4" autocomplete="off">
+        </div>
+        <div style="font-size:12px; color:var(--text-secondary); line-height:1.9;">
+          苗字の漢字を<br>1文字入力してください<br>
+          <span style="font-size:10px; color:var(--text-tertiary);">例：星野→「星」</span>
+        </div>
+      </div>
+
+      <div class="label">色を選んでパスワードを確定</div>
+      <div class="color-grid" id="color-grid"></div>
+
+      <div class="password-preview">
+        <div class="pw-kanji" id="pw-preview">？</div>
+        <div>
+          <div class="pw-info" id="pw-label">漢字と色を選択してください</div>
+          <div class="pw-code" id="pw-hex"></div>
+        </div>
+      </div>
+
+      <div id="login-err"></div>
+      <button class="btn btn-primary" onclick="doLogin()">ログイン →</button>
+    </div>
+    <p class="hint" style="text-align:center;">テスト版：任意の部屋番号・漢字・色でログイン可能</p>
+  </div>
+
+  <!-- ======================== SCREEN 2: SLOT ======================== -->
+  <div class="screen" id="sc-slot">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.875rem;">
+        <div class="section-title" style="margin:0;">スペース選択</div>
+        <div class="user-badge">
+          <span class="badge-kanji" id="ub-kanji"></span>
+          <span id="ub-room"></span>
+        </div>
+      </div>
+
+      <div class="label">本日のタイムライン</div>
+      <div class="timeline-wrap">
+        <div class="tl-row-label">スペース A</div>
+        <div class="timeline-labels"><span>8:00</span><span>12:00</span><span>16:00</span><span>20:00</span></div>
+        <div class="timeline" id="tl-a"></div>
+      </div>
+      <div class="timeline-wrap" style="margin-top:0.5rem;">
+        <div class="tl-row-label">スペース B</div>
+        <div class="timeline" id="tl-b"></div>
+      </div>
+
+      <div class="slot-grid">
+        <div class="slot-card" id="slot-a" onclick="selectSlot('A')">
+          <div class="slot-label">🅰</div>
+          <div class="slot-status" id="slot-a-st">空き</div>
+          <div class="slot-reserved" id="slot-a-res"></div>
+        </div>
+        <div class="slot-card" id="slot-b" onclick="selectSlot('B')">
+          <div class="slot-label">🅱</div>
+          <div class="slot-status" id="slot-b-st">空き</div>
+          <div class="slot-reserved" id="slot-b-res"></div>
+        </div>
+      </div>
+    </div>
+    <div class="nav-row">
+      <button class="btn btn-ghost" onclick="goBack(2)">← 戻る</button>
+      <button class="btn btn-primary" onclick="goToTime()">時間を選択 →</button>
+    </div>
+  </div>
+
+  <!-- ======================== SCREEN 3: TIME ======================== -->
+  <div class="screen" id="sc-time">
+    <div class="card">
+      <div class="section-title">利用時間の設定</div>
+      <div class="alert alert-info" style="font-size:12px;">最大利用時間：3時間　利用可能：8:00〜20:00</div>
+
+      <div class="time-row" style="margin-top:0.875rem;">
+        <div>
+          <div class="label">開始時間</div>
+          <select id="start-time" onchange="updateDuration()"></select>
+        </div>
+        <div>
+          <div class="label">終了時間</div>
+          <select id="end-time" onchange="updateDuration()"></select>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-secondary); margin-top:0.75rem;">
+        <span>利用時間</span>
+        <span id="duration-text" style="font-weight:500;">−</span>
+      </div>
+      <div class="duration-bar"><div class="duration-fill" id="dur-fill" style="width:0%"></div></div>
+
+      <div id="time-err"></div>
+    </div>
+    <div class="nav-row">
+      <button class="btn btn-ghost" onclick="goBack(3)">← 戻る</button>
+      <button class="btn btn-primary" onclick="goToConfirm()">確認へ →</button>
+    </div>
+  </div>
+
+  <!-- ======================== SCREEN 4: CONFIRM ======================== -->
+  <div class="screen" id="sc-confirm">
+    <div class="card">
+      <div class="section-title">予約内容の確認</div>
+
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:1rem;">
+        <div class="pw-kanji" id="conf-kanji" style="width:50px; height:50px; font-size:30px; flex-shrink:0;"></div>
+        <div>
+          <div style="font-size:14px; font-weight:500;" id="conf-room"></div>
+          <div style="font-size:11px; color:var(--text-tertiary); font-family:monospace;" id="conf-hex"></div>
+        </div>
+      </div>
+
+      <div class="confirm-block">
+        <div class="confirm-row"><span class="confirm-key">スペース</span><span class="confirm-val" id="c-slot"></span></div>
+        <div class="confirm-row"><span class="confirm-key">開始時間</span><span class="confirm-val" id="c-start"></span></div>
+        <div class="confirm-row"><span class="confirm-key">終了時間</span><span class="confirm-val" id="c-end"></span></div>
+        <div class="confirm-row"><span class="confirm-key">利用時間</span><span class="confirm-val" id="c-dur"></span></div>
+      </div>
+      <div id="confirm-err"></div>
+    </div>
+    <div class="nav-row">
+      <button class="btn btn-ghost" onclick="goBack(4)">← 戻る</button>
+      <button class="btn btn-success" onclick="doReserve()">予約を確定する ✓</button>
+    </div>
+  </div>
+
+  <!-- ======================== SCREEN 5: DONE ======================== -->
+  <div class="screen" id="sc-done">
+    <div class="card done-card">
+      <div class="done-icon">✅</div>
+      <div class="done-title">予約が完了しました</div>
+      <div class="done-sub" id="done-summary"></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab(0)">本日の予約一覧</button>
+      <button class="tab" onclick="switchTab(1)">マイ予約</button>
+    </div>
+    <div id="tab-all" class="reservations-list"></div>
+    <div id="tab-my" class="reservations-list" style="display:none;"></div>
+
+    <button class="btn" onclick="goBack(0)" style="margin-top:0.75rem;">＋ 新しい予約を作成</button>
+  </div>
+</div>
+
+<script>
+const COLORS_32 = [
+  '#E53935','#D81B60','#8E24AA','#5E35B1',
+  '#3949AB','#1E88E5','#039BE5','#00ACC1',
+  '#00897B','#43A047','#7CB342','#C0CA33',
+  '#FDD835','#FFB300','#FB8C00','#F4511E',
+  '#6D4C41','#546E7A','#757575','#1B1B1B',
+  '#F48FB1','#80CBC4','#A5D6A7','#FFF176',
+  '#B39DDB','#81D4FA','#FFCC80','#BCAAA4',
+  '#EF9A9A','#90CAF9','#C5E1A5','#FFFFFF'
+];
+
+const state = {
+  room:'', kanji:'', color:'', hex:'',
+  slot:'', startH:8, endH:10,
+  reservations:[
+    { room:'05', kanji:'田', color:'#1E88E5', slot:'A', start:9, end:11 },
+    { room:'23', kanji:'山', color:'#43A047', slot:'B', start:10, end:12 },
+    { room:'41', kanji:'中', color:'#FB8C00', slot:'A', start:13, end:15 }
+  ]
+};
+
+function contrast(hex) {
+  const r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
+  return (r*299+g*587+b*114)/1000 > 128 ? '#222' : '#fff';
+}
+
+// Color grid
+(function initColors() {
+  const g = document.getElementById('color-grid');
+  COLORS_32.forEach(c => {
+    const d = document.createElement('div');
+    d.className = 'color-swatch';
+    d.style.background = c;
+    if(c==='#FFFFFF') d.style.outline='1px solid #ccc';
+    d.onclick = () => {
+      document.querySelectorAll('.color-swatch').forEach(s=>s.classList.remove('selected'));
+      d.classList.add('selected');
+      state.color = state.hex = c;
+      updatePreview();
+    };
+    g.appendChild(d);
+  });
+})();
+
+document.getElementById('kanji-input').addEventListener('input', function() {
+  const v = this.value.replace(/[^\u4E00-\u9FFF\u3400-\u4DBF\u2E80-\u2FFF]/g,'');
+  state.kanji = v.length > 0 ? v[v.length-1] : '';
+  document.getElementById('kanji-char').textContent = state.kanji || '？';
+  updatePreview();
+});
+
+function updatePreview() {
+  const k = state.kanji||'？', c = state.color||'#e8e8e6';
+  const prev=document.getElementById('pw-preview');
+  prev.textContent=k; prev.style.color=contrast(c); prev.style.background=c;
+  const lbl=document.getElementById('pw-label'), hex=document.getElementById('pw-hex');
+  if(state.kanji && state.color){
+    lbl.textContent='認証パスワード確定 ✓';
+    hex.textContent='漢字: '+k+' ／ HEX: '+c;
+  } else {
+    lbl.textContent=state.kanji?'色を選択してください':'漢字を1文字入力してください';
+    hex.textContent='';
+  }
+}
+
+function doLogin() {
+  const r=document.getElementById('room-no').value;
+  const err=document.getElementById('login-err');
+  if(!r||r<1||r>66){ err.innerHTML='<div class="alert alert-err">部屋番号は1〜66の数字を入力してください</div>'; return; }
+  if(!state.kanji){ err.innerHTML='<div class="alert alert-err">苗字の漢字を入力してください</div>'; return; }
+  if(!state.color){ err.innerHTML='<div class="alert alert-err">色を選択してパスワードを確定してください</div>'; return; }
+  state.room=r.toString().padStart(2,'0');
+  err.innerHTML='';
+  showScreen(2);
+}
+
+function showScreen(n) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const ids=['','sc-login','sc-slot','sc-time','sc-confirm','sc-done'];
+  document.getElementById(ids[n]).classList.add('active');
+  document.querySelectorAll('.step-dot').forEach((d,i)=>{
+    d.classList.remove('active','done');
+    if(i<n-1) d.classList.add('done');
+    else if(i===n-1) d.classList.add('active');
+  });
+  if(n===2) renderSlots();
+  if(n===3) initTimes();
+  if(n===4) renderConfirm();
+  if(n===5) renderDone();
+}
+
+function goBack(from) {
+  if(from===0){ state.slot=''; showScreen(1); return; }
+  showScreen(from-1);
+}
+
+function renderSlots() {
+  const k=document.getElementById('ub-kanji');
+  k.textContent=state.kanji; k.style.background=state.color; k.style.color=contrast(state.color);
+  document.getElementById('ub-room').textContent=parseInt(state.room)+'号室';
+
+  ['A','B'].forEach(sl=>{
+    renderTimeline('tl-'+sl.toLowerCase(), sl);
+    const card=document.getElementById('slot-'+sl.toLowerCase());
+    const st=document.getElementById('slot-'+sl.toLowerCase()+'-st');
+    const res=document.getElementById('slot-'+sl.toLowerCase()+'-res');
+    const now=new Date().getHours();
+    const active=state.reservations.filter(r=>r.slot===sl&&r.end>now);
+    card.classList.remove('occupied','selected');
+    if(active.length>=2){ card.classList.add('occupied'); st.textContent='満車'; }
+    else { st.textContent='空き（'+active.length+'件予約中）'; }
+    res.textContent=active.map(r=>r.start+':00-'+r.end+':00').join(' / ');
+    if(state.slot===sl) card.classList.add('selected');
+  });
+}
+
+function renderTimeline(id, slot) {
+  const tl=document.getElementById(id); tl.innerHTML='';
+  state.reservations.filter(r=>r.slot===slot).forEach(r=>{
+    const d=document.createElement('div');
+    d.className='tl-block';
+    d.style.left=((r.start-8)/12*100)+'%';
+    d.style.width=((r.end-r.start)/12*100)+'%';
+    d.style.background=r.color;
+    d.title=r.room+'号室 '+r.start+':00-'+r.end+':00';
+    tl.appendChild(d);
+  });
+}
+
+function selectSlot(s){ state.slot=s; renderSlots(); }
+
+function goToTime(){
+  if(!state.slot){ alert('スペースを選択してください'); return; }
+  showScreen(3);
+}
+
+function initTimes(){
+  const ss=document.getElementById('start-time'), es=document.getElementById('end-time');
+  ss.innerHTML=''; for(let h=8;h<=19;h++){ const o=document.createElement('option'); o.value=h; o.textContent=h+':00'; ss.appendChild(o); }
+  es.innerHTML=''; for(let h=9;h<=20;h++){ const o=document.createElement('option'); o.value=h; o.textContent=h+':00'; es.appendChild(o); }
+  ss.value=state.startH; es.value=state.endH; updateDuration();
+}
+
+function updateDuration(){
+  const s=parseInt(document.getElementById('start-time').value);
+  const e=parseInt(document.getElementById('end-time').value);
+  const err=document.getElementById('time-err');
+  const dur=e-s;
+  const fill=document.getElementById('dur-fill');
+  if(dur<=0){ err.innerHTML='<div class="alert alert-err">終了時間は開始時間より後にしてください</div>'; fill.style.width='0%'; document.getElementById('duration-text').textContent='−'; return; }
+  if(dur>3){ err.innerHTML='<div class="alert alert-err">最大利用時間は3時間です</div>'; fill.style.width='100%'; fill.style.background='#E53935'; document.getElementById('duration-text').textContent=dur+'時間（超過）'; return; }
+  err.innerHTML=''; fill.style.background='#1E88E5'; fill.style.width=(dur/3*100)+'%';
+  document.getElementById('duration-text').textContent=dur+'時間';
+  state.startH=s; state.endH=e;
+}
+
+function goToConfirm(){
+  const s=parseInt(document.getElementById('start-time').value);
+  const e=parseInt(document.getElementById('end-time').value);
+  const dur=e-s;
+  const err=document.getElementById('time-err');
+  if(dur<=0||dur>3) return;
+  const conflict=state.reservations.find(r=>r.slot===state.slot&&r.start<e&&r.end>s);
+  if(conflict){ err.innerHTML='<div class="alert alert-err">選択時間帯に'+parseInt(conflict.room)+'号室の予約があります</div>'; return; }
+  state.startH=s; state.endH=e;
+  showScreen(4);
+}
+
+function renderConfirm(){
+  const k=document.getElementById('conf-kanji');
+  k.textContent=state.kanji; k.style.background=state.color; k.style.color=contrast(state.color);
+  document.getElementById('conf-room').textContent=parseInt(state.room)+'号室';
+  document.getElementById('conf-hex').textContent='認証: '+state.kanji+' × '+state.color;
+  document.getElementById('c-slot').textContent='スペース '+state.slot;
+  document.getElementById('c-start').textContent=state.startH+':00';
+  document.getElementById('c-end').textContent=state.endH+':00';
+  document.getElementById('c-dur').textContent=(state.endH-state.startH)+'時間';
+}
+
+function doReserve(){
+  state.reservations.push({ room:state.room, kanji:state.kanji, color:state.color, slot:state.slot, start:state.startH, end:state.endH });
+  showScreen(5);
+}
+
+function renderDone(){
+  document.getElementById('done-summary').textContent='スペース'+state.slot+' ／ '+state.startH+':00〜'+state.endH+':00';
+  renderList('tab-all', state.reservations);
+  renderList('tab-my', state.reservations.filter(r=>r.room===state.room));
+}
+
+function renderList(id, list){
+  const el=document.getElementById(id);
+  if(!list.length){ el.innerHTML='<div class="empty-msg">予約はありません</div>'; return; }
+  el.innerHTML=list.map(r=>`
+    <div class="res-item">
+      <div class="res-dot" style="background:${r.color};"></div>
+      <div class="res-info">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="font-size:20px;font-weight:700;color:${r.color};">${r.kanji}</span>
+          <span>${parseInt(r.room)}号室 ／ スペース${r.slot}</span>
+        </div>
+        <div class="res-time">${r.start}:00〜${r.end}:00（${r.end-r.start}時間）</div>
+      </div>
+    </div>`).join('');
+}
+
+function switchTab(n){
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',i===n));
+  document.getElementById('tab-all').style.display=n===0?'block':'none';
+  document.getElementById('tab-my').style.display=n===1?'block':'none';
+}
+</script>
+</body>
+</html>

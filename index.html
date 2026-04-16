@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🅿️ 駐車場 WEB予約 ｜ 天然色漢字INDEX™ 認証プロトタイプ</title>
+<title>🅿️ 駐車場 WEB予約 ｜ 天然色漢字INDEX™</title>
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -21,12 +21,17 @@
   --blue: #1E88E5;
   --green: #1D9E75;
   --red: #E53935;
+  --orange: #FB8C00;
   --info-bg: #e8f4fd;
   --info-text: #1565c0;
   --err-bg: #fdecea;
   --err-text: #c62828;
   --ok-bg: #e8f5e9;
   --ok-text: #1b5e20;
+  --pending-bg: #fff8e1;
+  --pending-text: #e65100;
+  --rejected-bg: #fce4ec;
+  --rejected-text: #880e4f;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -45,6 +50,10 @@
     --err-text: #f48c8c;
     --ok-bg: #0a2e12;
     --ok-text: #6fcf8a;
+    --pending-bg: #2a1f00;
+    --pending-text: #ffb74d;
+    --rejected-bg: #2a0a14;
+    --rejected-text: #f48fb1;
   }
 }
 
@@ -65,6 +74,18 @@ body {
 }
 .app-header h1 { font-size: 17px; font-weight: 500; letter-spacing: 0.04em; }
 .app-header p { font-size: 11px; color: var(--text-tertiary); margin-top: 2px; }
+
+/* 管理者モード切替バナー */
+.admin-banner {
+  background: #1a237e;
+  color: #fff;
+  padding: 6px 12px;
+  font-size: 11px;
+  text-align: center;
+  letter-spacing: 0.05em;
+  display: none;
+}
+.admin-banner.visible { display: block; }
 
 .app { max-width: 480px; margin: 0 auto; padding: 1.25rem 1rem; }
 
@@ -88,7 +109,7 @@ body {
 .section-title { font-size: 14px; font-weight: 500; margin-bottom: 0.875rem; }
 .label { font-size: 12px; color: var(--text-secondary); margin-bottom: 5px; letter-spacing: 0.02em; }
 
-input[type="number"], select {
+input[type="number"], input[type="password"], select {
   width: 100%;
   height: 38px;
   padding: 0 10px;
@@ -101,7 +122,7 @@ input[type="number"], select {
   outline: none;
   transition: border-color 0.15s;
 }
-input[type="number"]:focus, select:focus { border-color: var(--blue); }
+input[type="number"]:focus, input[type="password"]:focus, select:focus { border-color: var(--blue); }
 input[type="number"] { width: 90px; text-align: center; font-weight: 500; }
 
 .kanji-box {
@@ -179,6 +200,7 @@ input[type="number"] { width: 90px; text-align: center; font-weight: 500; }
 .timeline-labels { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-tertiary); padding: 0 2px; margin-bottom: 3px; }
 .timeline { position: relative; height: 26px; background: var(--bg-secondary); border-radius: 4px; overflow: hidden; }
 .tl-block { position: absolute; top: 0; height: 100%; opacity: 0.8; border-radius: 3px; }
+.tl-block.pending { opacity: 0.45; background-image: repeating-linear-gradient(45deg, transparent, transparent 4px, rgba(255,255,255,0.3) 4px, rgba(255,255,255,0.3) 8px); }
 
 .time-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .duration-bar { height: 6px; background: var(--bg-secondary); border-radius: 3px; overflow: hidden; margin-top: 5px; }
@@ -194,6 +216,7 @@ input[type="number"] { width: 90px; text-align: center; font-weight: 500; }
 .alert-err { background: var(--err-bg); color: var(--err-text); }
 .alert-ok  { background: var(--ok-bg);  color: var(--ok-text);  }
 .alert-info{ background: var(--info-bg); color: var(--info-text); }
+.alert-pending { background: var(--pending-bg); color: var(--pending-text); }
 
 .btn {
   display: block; width: 100%;
@@ -212,16 +235,43 @@ input[type="number"] { width: 90px; text-align: center; font-weight: 500; }
 .btn-primary:hover { background: #1565c0; }
 .btn-success { background: var(--green); color: #fff; border-color: var(--green); }
 .btn-success:hover { background: #0d7a5a; }
+.btn-danger { background: var(--red); color: #fff; border-color: var(--red); }
+.btn-danger:hover { background: #b71c1c; }
 .btn-ghost { background: none; border-color: transparent; color: var(--text-secondary); }
+.btn-admin { background: #1a237e; color: #fff; border-color: #1a237e; font-size: 13px; }
+.btn-admin:hover { background: #0d1668; }
+.btn-sm { padding: 6px 12px; font-size: 12px; width: auto; display: inline-block; }
 
 .nav-row { display: flex; gap: 8px; }
 .nav-row .btn { flex: 1; }
 .nav-row .btn-primary, .nav-row .btn-success { flex: 2; }
 
-.res-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 0.5px solid var(--border-light); border-radius: var(--radius-md); margin-bottom: 6px; font-size: 13px; }
+/* ステータスバッジ */
+.status-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 20px;
+  font-size: 11px; font-weight: 500; white-space: nowrap;
+}
+.status-confirmed { background: var(--ok-bg); color: var(--ok-text); }
+.status-pending   { background: var(--pending-bg); color: var(--pending-text); }
+.status-rejected  { background: var(--rejected-bg); color: var(--rejected-text); }
+
+/* 予約リストアイテム */
+.res-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px;
+  border: 0.5px solid var(--border-light);
+  border-radius: var(--radius-md);
+  margin-bottom: 6px; font-size: 13px;
+  position: relative;
+}
+.res-item.res-pending { border-left: 3px solid var(--orange); }
+.res-item.res-confirmed { border-left: 3px solid var(--green); }
+.res-item.res-rejected { border-left: 3px solid var(--red); opacity: 0.6; }
 .res-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
 .res-info { flex: 1; }
 .res-time { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+.res-actions { display: flex; gap: 6px; margin-top: 8px; }
 
 .tabs { display: flex; border: 0.5px solid var(--border-mid); border-radius: var(--radius-md); overflow: hidden; margin-bottom: 0.75rem; }
 .tab { flex: 1; padding: 8px; font-size: 13px; font-family: inherit; background: none; border: none; color: var(--text-secondary); cursor: pointer; }
@@ -243,9 +293,85 @@ input[type="number"] { width: 90px; text-align: center; font-weight: 500; }
 }
 
 .empty-msg { font-size: 13px; color: var(--text-secondary); text-align: center; padding: 1rem; }
-
 .input-inline { display: flex; align-items: center; gap: 8px; margin-bottom: 0.875rem; }
 .hint { font-size: 11px; color: var(--text-tertiary); margin-top: 4px; }
+
+/* 管理者ダッシュボード */
+.admin-stats {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 1rem;
+}
+.stat-card {
+  background: var(--bg-secondary);
+  border-radius: var(--radius-md);
+  padding: 10px; text-align: center;
+}
+.stat-num { font-size: 22px; font-weight: 700; }
+.stat-lbl { font-size: 10px; color: var(--text-secondary); margin-top: 2px; }
+.stat-pending .stat-num { color: var(--orange); }
+.stat-confirmed .stat-num { color: var(--green); }
+.stat-total .stat-num { color: var(--blue); }
+
+/* 管理者承認カード */
+.approval-card {
+  background: var(--bg-primary);
+  border: 1.5px solid var(--orange);
+  border-radius: var(--radius-lg);
+  padding: 1rem;
+  margin-bottom: 0.75rem;
+  animation: fadeIn 0.2s ease;
+}
+.approval-header {
+  display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;
+}
+.approval-user { display: flex; align-items: center; gap: 8px; }
+.approval-meta { font-size: 11px; color: var(--text-tertiary); }
+.approval-detail {
+  background: var(--bg-secondary); border-radius: var(--radius-md);
+  padding: 8px 10px; font-size: 12px; margin-bottom: 0.75rem;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px;
+}
+.approval-detail span { color: var(--text-secondary); }
+.approval-detail strong { color: var(--text-primary); }
+.approval-btns { display: flex; gap: 8px; }
+.approval-btns .btn { flex: 1; }
+
+/* 却下理由入力 */
+.reject-reason-wrap { display: none; margin-top: 8px; }
+.reject-reason-wrap.show { display: block; }
+textarea.reject-reason {
+  width: 100%; padding: 8px 10px; font-size: 13px;
+  border: 0.5px solid var(--border-mid); border-radius: var(--radius-md);
+  background: var(--bg-primary); color: var(--text-primary);
+  font-family: inherit; resize: none; outline: none;
+  min-height: 60px;
+}
+textarea.reject-reason:focus { border-color: var(--red); }
+
+/* 通知バッジ */
+.notif-dot {
+  display: inline-block; width: 8px; height: 8px;
+  border-radius: 50%; background: var(--orange);
+  margin-left: 4px; animation: pulse 1.5s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1);} 50%{opacity:0.6;transform:scale(0.85);} }
+
+/* ログイン切替タブ */
+.login-tabs { display: flex; border: 0.5px solid var(--border-mid); border-radius: var(--radius-md); overflow: hidden; margin-bottom: 1rem; }
+.login-tab { flex:1; padding:8px; font-size:13px; font-family:inherit; background:none; border:none; color:var(--text-secondary); cursor:pointer; }
+.login-tab.active { background:var(--bg-secondary); color:var(--text-primary); font-weight:500; }
+
+.admin-login-form { display:none; }
+.admin-login-form.show { display:block; }
+.user-login-form { display:block; }
+.user-login-form.hide { display:none; }
+
+/* 承認済みバナー */
+.approved-banner {
+  text-align: center;
+  padding: 4px 0 8px;
+  font-size: 12px;
+  color: var(--ok-text);
+}
 </style>
 </head>
 <body>
@@ -254,6 +380,7 @@ input[type="number"] { width: 90px; text-align: center; font-weight: 500; }
   <h1>🅿️ 駐車場 WEB予約</h1>
   <p>天然色漢字INDEX™ 認証プロトタイプ ／ ダンクソフト</p>
 </div>
+<div class="admin-banner" id="admin-banner">🔐 管理者モード</div>
 
 <div class="app">
   <div class="step-indicator" id="steps">
@@ -268,37 +395,55 @@ input[type="number"] { width: 90px; text-align: center; font-weight: 500; }
     <div class="card">
       <div class="section-title">ログイン</div>
 
-      <div class="label">部屋番号（1〜66）</div>
-      <div class="input-inline">
-        <input type="number" id="room-no" min="1" max="66" placeholder="例: 12">
-        <span style="font-size:13px; color:var(--text-secondary);">号室</span>
+      <!-- ログイン種別タブ -->
+      <div class="login-tabs">
+        <button class="login-tab active" onclick="switchLoginMode('user')">👤 居住者</button>
+        <button class="login-tab" onclick="switchLoginMode('admin')">🔐 管理者</button>
       </div>
 
-      <div class="label">苗字の漢字（1文字）をタップして入力</div>
-      <div style="display:flex; align-items:center; gap:14px; margin-bottom:0.875rem;">
-        <div class="kanji-box" id="kanji-display" onclick="document.getElementById('kanji-input').focus()">
-          <span id="kanji-char" style="pointer-events:none;">？</span>
-          <input type="text" id="kanji-input" maxlength="4" autocomplete="off">
+      <!-- 居住者ログイン -->
+      <div class="user-login-form" id="user-login-form">
+        <div class="label">部屋番号（1〜66）</div>
+        <div class="input-inline">
+          <input type="number" id="room-no" min="1" max="66" placeholder="例: 12">
+          <span style="font-size:13px; color:var(--text-secondary);">号室</span>
         </div>
-        <div style="font-size:12px; color:var(--text-secondary); line-height:1.9;">
-          苗字の漢字を<br>1文字入力してください<br>
-          <span style="font-size:10px; color:var(--text-tertiary);">例：星野→「星」</span>
+
+        <div class="label">苗字の漢字（1文字）をタップして入力</div>
+        <div style="display:flex; align-items:center; gap:14px; margin-bottom:0.875rem;">
+          <div class="kanji-box" id="kanji-display" onclick="document.getElementById('kanji-input').focus()">
+            <span id="kanji-char" style="pointer-events:none;">？</span>
+            <input type="text" id="kanji-input" maxlength="4" autocomplete="off">
+          </div>
+          <div style="font-size:12px; color:var(--text-secondary); line-height:1.9;">
+            苗字の漢字を<br>1文字入力してください<br>
+            <span style="font-size:10px; color:var(--text-tertiary);">例：星野→「星」</span>
+          </div>
         </div>
+
+        <div class="label">色を選んでパスワードを確定</div>
+        <div class="color-grid" id="color-grid"></div>
+
+        <div class="password-preview">
+          <div class="pw-kanji" id="pw-preview">？</div>
+          <div>
+            <div class="pw-info" id="pw-label">漢字と色を選択してください</div>
+            <div class="pw-code" id="pw-hex"></div>
+          </div>
+        </div>
+
+        <div id="login-err"></div>
+        <button class="btn btn-primary" onclick="doLogin()">ログイン →</button>
       </div>
 
-      <div class="label">色を選んでパスワードを確定</div>
-      <div class="color-grid" id="color-grid"></div>
-
-      <div class="password-preview">
-        <div class="pw-kanji" id="pw-preview">？</div>
-        <div>
-          <div class="pw-info" id="pw-label">漢字と色を選択してください</div>
-          <div class="pw-code" id="pw-hex"></div>
-        </div>
+      <!-- 管理者ログイン -->
+      <div class="admin-login-form" id="admin-login-form">
+        <div class="label">管理者パスワード</div>
+        <input type="password" id="admin-pw" placeholder="パスワードを入力" style="width:100%; margin-bottom:0.75rem;">
+        <div id="admin-login-err"></div>
+        <button class="btn btn-admin" onclick="doAdminLogin()">管理者としてログイン 🔐</button>
+        <p class="hint" style="text-align:center; margin-top:6px;">テスト版パスワード：admin</p>
       </div>
-
-      <div id="login-err"></div>
-      <button class="btn btn-primary" onclick="doLogin()">ログイン →</button>
     </div>
     <p class="hint" style="text-align:center;">テスト版：任意の部屋番号・漢字・色でログイン可能</p>
   </div>
@@ -323,6 +468,10 @@ input[type="number"] { width: 90px; text-align: center; font-weight: 500; }
       <div class="timeline-wrap" style="margin-top:0.5rem;">
         <div class="tl-row-label">スペース B</div>
         <div class="timeline" id="tl-b"></div>
+      </div>
+
+      <div style="display:flex; gap:10px; font-size:10px; color:var(--text-tertiary); margin-top:4px; margin-bottom:0.75rem;">
+        <span>■ 確定済み　</span><span style="opacity:0.5;">▨ 仮確定（承認待ち）</span>
       </div>
 
       <div class="slot-grid">
@@ -394,20 +543,29 @@ input[type="number"] { width: 90px; text-align: center; font-weight: 500; }
         <div class="confirm-row"><span class="confirm-key">終了時間</span><span class="confirm-val" id="c-end"></span></div>
         <div class="confirm-row"><span class="confirm-key">利用時間</span><span class="confirm-val" id="c-dur"></span></div>
       </div>
+
+      <div class="alert alert-pending" style="margin-top:0.875rem; font-size:12px;">
+        🕐 予約後、管理者の承認をお待ちください。空きがある場合は仮確定となります。
+      </div>
       <div id="confirm-err"></div>
     </div>
     <div class="nav-row">
       <button class="btn btn-ghost" onclick="goBack(4)">← 戻る</button>
-      <button class="btn btn-success" onclick="doReserve()">予約を確定する ✓</button>
+      <button class="btn btn-success" onclick="doReserve()">予約を申請する →</button>
     </div>
   </div>
 
   <!-- ======================== SCREEN 5: DONE ======================== -->
   <div class="screen" id="sc-done">
     <div class="card done-card">
-      <div class="done-icon">✅</div>
-      <div class="done-title">予約が完了しました</div>
+      <div class="done-icon">🕐</div>
+      <div class="done-title">予約申請が完了しました</div>
       <div class="done-sub" id="done-summary"></div>
+      <div class="approved-banner">管理者の承認をお待ちください</div>
+      <div class="alert alert-pending" style="font-size:12px; text-align:left; margin-top:0.5rem;">
+        空きスペースが確認されたため <strong>仮確定</strong> となっています。<br>
+        管理者が承認すると「確定」に変わります。
+      </div>
     </div>
 
     <div class="tabs">
@@ -419,7 +577,52 @@ input[type="number"] { width: 90px; text-align: center; font-weight: 500; }
 
     <button class="btn" onclick="goBack(0)" style="margin-top:0.75rem;">＋ 新しい予約を作成</button>
   </div>
-</div>
+
+  <!-- ======================== SCREEN 6: ADMIN DASHBOARD ======================== -->
+  <div class="screen" id="sc-admin">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+        <div class="section-title" style="margin:0;">🔐 管理者ダッシュボード</div>
+        <button class="btn btn-ghost" style="width:auto; font-size:12px; padding:4px 10px;" onclick="doAdminLogout()">ログアウト</button>
+      </div>
+
+      <div class="admin-stats">
+        <div class="stat-card stat-pending">
+          <div class="stat-num" id="stat-pending">0</div>
+          <div class="stat-lbl">承認待ち</div>
+        </div>
+        <div class="stat-card stat-confirmed">
+          <div class="stat-num" id="stat-confirmed">0</div>
+          <div class="stat-lbl">確定済み</div>
+        </div>
+        <div class="stat-card stat-total">
+          <div class="stat-num" id="stat-total">0</div>
+          <div class="stat-lbl">本日合計</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 承認待ちセクション -->
+    <div id="pending-section">
+      <div style="font-size:13px; font-weight:500; margin-bottom:0.5rem; display:flex; align-items:center; gap:4px;">
+        承認待ちの予約 <span class="notif-dot" id="pending-dot"></span>
+      </div>
+      <div id="pending-list"></div>
+    </div>
+
+    <!-- 全予約一覧 -->
+    <div style="font-size:13px; font-weight:500; margin:1rem 0 0.5rem;">本日の全予約</div>
+    <div class="tabs">
+      <button class="tab active" onclick="switchAdminTab(0)">全て</button>
+      <button class="tab" onclick="switchAdminTab(1)">確定済み</button>
+      <button class="tab" onclick="switchAdminTab(2)">仮確定</button>
+    </div>
+    <div id="admin-tab-all" class="reservations-list"></div>
+    <div id="admin-tab-confirmed" class="reservations-list" style="display:none;"></div>
+    <div id="admin-tab-pending" class="reservations-list" style="display:none;"></div>
+  </div>
+
+</div><!-- /app -->
 
 <script>
 const COLORS_32 = [
@@ -433,14 +636,18 @@ const COLORS_32 = [
   '#EF9A9A','#90CAF9','#C5E1A5','#FFFFFF'
 ];
 
+// status: 'pending' | 'confirmed' | 'rejected'
 const state = {
   room:'', kanji:'', color:'', hex:'',
   slot:'', startH:8, endH:10,
+  isAdmin: false,
   reservations:[
-    { room:'05', kanji:'田', color:'#1E88E5', slot:'A', start:9, end:11 },
-    { room:'23', kanji:'山', color:'#43A047', slot:'B', start:10, end:12 },
-    { room:'41', kanji:'中', color:'#FB8C00', slot:'A', start:13, end:15 }
-  ]
+    { id:1, room:'05', kanji:'田', color:'#1E88E5', slot:'A', start:9,  end:11, status:'confirmed' },
+    { id:2, room:'23', kanji:'山', color:'#43A047', slot:'B', start:10, end:12, status:'confirmed' },
+    { id:3, room:'41', kanji:'中', color:'#FB8C00', slot:'A', start:13, end:15, status:'pending'   },
+    { id:4, room:'12', kanji:'木', color:'#D81B60', slot:'B', start:14, end:16, status:'pending'   },
+  ],
+  nextId: 5
 };
 
 function contrast(hex) {
@@ -487,6 +694,13 @@ function updatePreview() {
   }
 }
 
+// ログインモード切替
+function switchLoginMode(mode) {
+  document.querySelectorAll('.login-tab').forEach((t,i)=>t.classList.toggle('active', (i===0&&mode==='user')||(i===1&&mode==='admin')));
+  document.getElementById('user-login-form').classList.toggle('hide', mode==='admin');
+  document.getElementById('admin-login-form').classList.toggle('show', mode==='admin');
+}
+
 function doLogin() {
   const r=document.getElementById('room-no').value;
   const err=document.getElementById('login-err');
@@ -494,28 +708,61 @@ function doLogin() {
   if(!state.kanji){ err.innerHTML='<div class="alert alert-err">苗字の漢字を入力してください</div>'; return; }
   if(!state.color){ err.innerHTML='<div class="alert alert-err">色を選択してパスワードを確定してください</div>'; return; }
   state.room=r.toString().padStart(2,'0');
+  state.isAdmin = false;
   err.innerHTML='';
   showScreen(2);
 }
 
+function doAdminLogin() {
+  const pw = document.getElementById('admin-pw').value;
+  const err = document.getElementById('admin-login-err');
+  if(pw !== 'admin') {
+    err.innerHTML='<div class="alert alert-err">パスワードが違います</div>'; return;
+  }
+  state.isAdmin = true;
+  document.getElementById('admin-banner').classList.add('visible');
+  showAdminScreen();
+}
+
+function doAdminLogout() {
+  state.isAdmin = false;
+  document.getElementById('admin-banner').classList.remove('visible');
+  document.getElementById('admin-pw').value = '';
+  document.getElementById('admin-login-err').innerHTML = '';
+  showScreen(1);
+}
+
 function showScreen(n) {
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
-  const ids=['','sc-login','sc-slot','sc-time','sc-confirm','sc-done'];
+  const ids=['','sc-login','sc-slot','sc-time','sc-confirm','sc-done','sc-admin'];
   document.getElementById(ids[n]).classList.add('active');
   document.querySelectorAll('.step-dot').forEach((d,i)=>{
     d.classList.remove('active','done');
     if(i<n-1) d.classList.add('done');
     else if(i===n-1) d.classList.add('active');
   });
+  document.getElementById('steps').style.visibility = (n===6) ? 'hidden' : 'visible';
   if(n===2) renderSlots();
   if(n===3) initTimes();
   if(n===4) renderConfirm();
   if(n===5) renderDone();
 }
 
+function showAdminScreen() {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('sc-admin').classList.add('active');
+  document.getElementById('steps').style.visibility = 'hidden';
+  renderAdminDashboard();
+}
+
 function goBack(from) {
   if(from===0){ state.slot=''; showScreen(1); return; }
   showScreen(from-1);
+}
+
+// 確定済み＋承認待て（rejected除く）の予約のみスペース埋め判定に使う
+function activeReservations() {
+  return state.reservations.filter(r=>r.status!=='rejected');
 }
 
 function renderSlots() {
@@ -529,24 +776,24 @@ function renderSlots() {
     const st=document.getElementById('slot-'+sl.toLowerCase()+'-st');
     const res=document.getElementById('slot-'+sl.toLowerCase()+'-res');
     const now=new Date().getHours();
-    const active=state.reservations.filter(r=>r.slot===sl&&r.end>now);
+    const active=activeReservations().filter(r=>r.slot===sl&&r.end>now);
     card.classList.remove('occupied','selected');
     if(active.length>=2){ card.classList.add('occupied'); st.textContent='満車'; }
-    else { st.textContent='空き（'+active.length+'件予約中）'; }
-    res.textContent=active.map(r=>r.start+':00-'+r.end+':00').join(' / ');
+    else { st.textContent='空き（'+active.length+'件）'; }
+    res.textContent=active.map(r=>r.start+':00-'+r.end+':00 '+(r.status==='pending'?'🕐':'✅')).join(' ');
     if(state.slot===sl) card.classList.add('selected');
   });
 }
 
 function renderTimeline(id, slot) {
   const tl=document.getElementById(id); tl.innerHTML='';
-  state.reservations.filter(r=>r.slot===slot).forEach(r=>{
+  activeReservations().filter(r=>r.slot===slot).forEach(r=>{
     const d=document.createElement('div');
-    d.className='tl-block';
+    d.className='tl-block' + (r.status==='pending'?' pending':'');
     d.style.left=((r.start-8)/12*100)+'%';
     d.style.width=((r.end-r.start)/12*100)+'%';
     d.style.background=r.color;
-    d.title=r.room+'号室 '+r.start+':00-'+r.end+':00';
+    d.title=r.room+'号室 '+r.start+':00-'+r.end+':00 ['+(r.status==='pending'?'仮確定':'確定')+']';
     tl.appendChild(d);
   });
 }
@@ -584,8 +831,9 @@ function goToConfirm(){
   const dur=e-s;
   const err=document.getElementById('time-err');
   if(dur<=0||dur>3) return;
-  const conflict=state.reservations.find(r=>r.slot===state.slot&&r.start<e&&r.end>s);
-  if(conflict){ err.innerHTML='<div class="alert alert-err">選択時間帯に'+parseInt(conflict.room)+'号室の予約があります</div>'; return; }
+  // 確定済みのみ重複チェック（仮確定は許容）
+  const conflict=state.reservations.find(r=>r.slot===state.slot&&r.status==='confirmed'&&r.start<e&&r.end>s);
+  if(conflict){ err.innerHTML='<div class="alert alert-err">選択時間帯に'+parseInt(conflict.room)+'号室の確定予約があります</div>'; return; }
   state.startH=s; state.endH=e;
   showScreen(4);
 }
@@ -602,26 +850,40 @@ function renderConfirm(){
 }
 
 function doReserve(){
-  state.reservations.push({ room:state.room, kanji:state.kanji, color:state.color, slot:state.slot, start:state.startH, end:state.endH });
+  const newRes = {
+    id: state.nextId++,
+    room: state.room, kanji: state.kanji, color: state.color,
+    slot: state.slot, start: state.startH, end: state.endH,
+    status: 'pending'  // 申請時は必ず仮確定
+  };
+  state.reservations.push(newRes);
   showScreen(5);
 }
 
 function renderDone(){
   document.getElementById('done-summary').textContent='スペース'+state.slot+' ／ '+state.startH+':00〜'+state.endH+':00';
-  renderList('tab-all', state.reservations);
-  renderList('tab-my', state.reservations.filter(r=>r.room===state.room));
+  renderList('tab-all', state.reservations.filter(r=>r.status!=='rejected'));
+  renderList('tab-my', state.reservations.filter(r=>r.room===state.room&&r.status!=='rejected'));
+}
+
+function statusBadge(status) {
+  if(status==='confirmed') return '<span class="status-badge status-confirmed">✅ 確定</span>';
+  if(status==='pending')   return '<span class="status-badge status-pending">🕐 仮確定</span>';
+  if(status==='rejected')  return '<span class="status-badge status-rejected">❌ 却下</span>';
+  return '';
 }
 
 function renderList(id, list){
   const el=document.getElementById(id);
   if(!list.length){ el.innerHTML='<div class="empty-msg">予約はありません</div>'; return; }
   el.innerHTML=list.map(r=>`
-    <div class="res-item">
+    <div class="res-item res-${r.status}">
       <div class="res-dot" style="background:${r.color};"></div>
       <div class="res-info">
-        <div style="display:flex;align-items:center;gap:6px;">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           <span style="font-size:20px;font-weight:700;color:${r.color};">${r.kanji}</span>
           <span>${parseInt(r.room)}号室 ／ スペース${r.slot}</span>
+          ${statusBadge(r.status)}
         </div>
         <div class="res-time">${r.start}:00〜${r.end}:00（${r.end-r.start}時間）</div>
       </div>
@@ -632,6 +894,119 @@ function switchTab(n){
   document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',i===n));
   document.getElementById('tab-all').style.display=n===0?'block':'none';
   document.getElementById('tab-my').style.display=n===1?'block':'none';
+}
+
+// =========== ADMIN ===========
+
+function renderAdminDashboard() {
+  const pending   = state.reservations.filter(r=>r.status==='pending');
+  const confirmed = state.reservations.filter(r=>r.status==='confirmed');
+  const total     = state.reservations.filter(r=>r.status!=='rejected');
+
+  document.getElementById('stat-pending').textContent   = pending.length;
+  document.getElementById('stat-confirmed').textContent = confirmed.length;
+  document.getElementById('stat-total').textContent     = state.reservations.length;
+
+  // 承認待ちドット
+  const dot = document.getElementById('pending-dot');
+  dot.style.display = pending.length > 0 ? 'inline-block' : 'none';
+
+  // 承認待ちカード
+  const pList = document.getElementById('pending-list');
+  if(pending.length===0){
+    pList.innerHTML='<div class="empty-msg" style="background:var(--bg-primary);border-radius:var(--radius-lg);margin-bottom:0.75rem;">承認待ちの予約はありません ✓</div>';
+  } else {
+    pList.innerHTML = pending.map(r=>`
+      <div class="approval-card" id="acard-${r.id}">
+        <div class="approval-header">
+          <div class="approval-user">
+            <span style="font-size:24px;font-weight:700;color:${r.color};background:${r.color};color:${contrast(r.color)};width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;">${r.kanji}</span>
+            <div>
+              <div style="font-size:13px;font-weight:500;">${parseInt(r.room)}号室</div>
+              <div class="approval-meta">申請ID: #${r.id}</div>
+            </div>
+          </div>
+          <span class="status-badge status-pending">🕐 仮確定</span>
+        </div>
+        <div class="approval-detail">
+          <span>スペース</span><strong>${r.slot}</strong>
+          <span>開始</span><strong>${r.start}:00</strong>
+          <span>終了</span><strong>${r.end}:00</strong>
+          <span>時間</span><strong>${r.end-r.start}時間</strong>
+        </div>
+        <div class="approval-btns">
+          <button class="btn btn-success btn-sm" onclick="approveRes(${r.id})">✓ 承認</button>
+          <button class="btn btn-danger btn-sm" onclick="toggleReject(${r.id})">✗ 却下</button>
+        </div>
+        <div class="reject-reason-wrap" id="rrw-${r.id}">
+          <textarea class="reject-reason" id="rr-${r.id}" placeholder="却下理由（任意）"></textarea>
+          <div style="display:flex;gap:6px;margin-top:6px;">
+            <button class="btn btn-danger btn-sm" onclick="rejectRes(${r.id})">却下を確定</button>
+            <button class="btn btn-ghost btn-sm" onclick="toggleReject(${r.id})">キャンセル</button>
+          </div>
+        </div>
+      </div>`).join('');
+  }
+
+  // 全予約リスト（管理者用）
+  renderAdminList('admin-tab-all', state.reservations);
+  renderAdminList('admin-tab-confirmed', state.reservations.filter(r=>r.status==='confirmed'));
+  renderAdminList('admin-tab-pending', state.reservations.filter(r=>r.status==='pending'));
+}
+
+function renderAdminList(id, list){
+  const el=document.getElementById(id);
+  if(!list.length){ el.innerHTML='<div class="empty-msg">予約はありません</div>'; return; }
+  el.innerHTML=list.map(r=>`
+    <div class="res-item res-${r.status}">
+      <div class="res-dot" style="background:${r.color};"></div>
+      <div class="res-info" style="flex:1;">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:space-between;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span style="font-size:18px;font-weight:700;color:${r.color};">${r.kanji}</span>
+            <span>${parseInt(r.room)}号室 / スペース${r.slot}</span>
+          </div>
+          ${statusBadge(r.status)}
+        </div>
+        <div class="res-time">${r.start}:00〜${r.end}:00（${r.end-r.start}時間）　#${r.id}</div>
+        ${r.status==='pending'?`<div class="res-actions"><button class="btn btn-success btn-sm" onclick="approveRes(${r.id});renderAdminDashboard()">✓ 承認</button><button class="btn btn-danger btn-sm" onclick="quickReject(${r.id})">✗ 却下</button></div>`:''}
+        ${r.rejectReason?`<div style="font-size:11px;color:var(--rejected-text);margin-top:4px;">却下理由: ${r.rejectReason}</div>`:''}
+      </div>
+    </div>`).join('');
+}
+
+function approveRes(id) {
+  const r = state.reservations.find(r=>r.id===id);
+  if(!r) return;
+  r.status = 'confirmed';
+  renderAdminDashboard();
+}
+
+function toggleReject(id) {
+  const wrap = document.getElementById('rrw-'+id);
+  wrap.classList.toggle('show');
+}
+
+function rejectRes(id) {
+  const r = state.reservations.find(r=>r.id===id);
+  if(!r) return;
+  r.status = 'rejected';
+  r.rejectReason = document.getElementById('rr-'+id).value || '';
+  renderAdminDashboard();
+}
+
+function quickReject(id) {
+  const r = state.reservations.find(r=>r.id===id);
+  if(!r) return;
+  r.status = 'rejected';
+  renderAdminDashboard();
+}
+
+function switchAdminTab(n){
+  document.querySelectorAll('#sc-admin .tab').forEach((t,i)=>t.classList.toggle('active',i===n));
+  document.getElementById('admin-tab-all').style.display=n===0?'block':'none';
+  document.getElementById('admin-tab-confirmed').style.display=n===1?'block':'none';
+  document.getElementById('admin-tab-pending').style.display=n===2?'block':'none';
 }
 </script>
 </body>

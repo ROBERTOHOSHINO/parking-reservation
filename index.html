@@ -673,7 +673,24 @@ function contrast(hex) {
   });
 })();
 
-document.getElementById('kanji-input').addEventListener('input', function() {
+let isComposing = false;
+const kanjiInput = document.getElementById('kanji-input');
+
+kanjiInput.addEventListener('compositionstart', function() {
+  isComposing = true;
+});
+
+kanjiInput.addEventListener('compositionend', function() {
+  isComposing = false;
+  const v = this.value.replace(/[^\u4E00-\u9FFF\u3400-\u4DBF\u2E80-\u2FFF]/g,'');
+  state.kanji = v.length > 0 ? v[v.length-1] : '';
+  document.getElementById('kanji-char').textContent = state.kanji || '？';
+  this.value = state.kanji; // 確定後に1文字だけ残す
+  updatePreview();
+});
+
+kanjiInput.addEventListener('input', function() {
+  if (isComposing) return; // 変換中はスキップ
   const v = this.value.replace(/[^\u4E00-\u9FFF\u3400-\u4DBF\u2E80-\u2FFF]/g,'');
   state.kanji = v.length > 0 ? v[v.length-1] : '';
   document.getElementById('kanji-char').textContent = state.kanji || '？';
